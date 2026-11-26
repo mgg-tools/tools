@@ -5615,7 +5615,7 @@
       if (PRESETS.full) want.push({ value: "full", text: (label ? label + " - " : "") + "通し（最初から最後まで）" });
       getCurrentRaidPhases().forEach(ph => {
         const k = ph.relKey || ph.key;
-        if (PRESETS[k]) want.push({ value: k, text: (label ? label + " - " : "") + ph.name });
+        if (PRESETS[k]) want.push({ value: k, text: (String(ph.name).match(/^P\d+/) || [ph.name])[0] });
       });
       const sig = want.map(o => o.value + "|" + o.text).join("\n");
       if (sel.dataset.sig !== sig) {

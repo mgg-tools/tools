@@ -1495,6 +1495,7 @@
     .fx-title { font-size: 0.72rem; font-weight: 700; color: #9fe3f2; margin-bottom: 4px; letter-spacing: 0.3px; }
     .fx-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 0.88rem; color: #e6f3ff; cursor: pointer; }
     .fx-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #2fb4c8; flex: 0 0 auto; }
+    .fx-voice { width: 100%; margin-top: 4px; padding: 8px; background: #0d1117; color: #e6f3ff; border: 1px solid var(--border); border-radius: 8px; font-size: 0.88rem; }
   
     /* ズレ微調整を、タイマーカードの左右の余白へ（左＝マイナス・右＝プラス）。スタート/リセット/フェーズ移行から離して誤タップを防ぐ */
     .timer-display {
@@ -5398,6 +5399,7 @@
     }
 
     function checkTimelineTriggers(elapsed) {
+      if (voiceWarmedFor !== timeline) { voiceWarmedFor = timeline; warmVoiceClips(); }
       let nextItem = null;
       let minDiff = Infinity;
 
@@ -5417,7 +5419,9 @@
             normFx(item);
             const baseText = item.call || item.name;
             const hint = item.hintText || (item.name === "突出せよ" ? PHASE_HINT_TEXT : "");
-            if (item.fx.phase && hint && !(baseText.includes("フェーズ移行") || baseText.includes("HPバー"))) {
+            if (item.voice && playVoiceClip(item.voice, baseText)) {
+              // 選んだ声のクリップを鳴らした（読み上げの代わり）
+            } else if (item.fx.phase && hint && !(baseText.includes("フェーズ移行") || baseText.includes("HPバー"))) {
               speak(baseText + "。" + hint);      // speak は前の声を止めるので、1回にまとめる
             } else {
               speak(baseText);
@@ -5436,6 +5440,41 @@
         document.getElementById("nextCallText").textContent = "以降のコールはありません";
         document.getElementById("nextCountdownText").textContent = "";
       }
+    }
+
+    // ===== 声のクリップ（音声ファイル）。コールに選ぶと、読み上げの代わりに鳴る =====
+    // 声は VOICEVOX で作成。公開するので、作品内にクレジット表記が必要（下の label に入れてある）
+    const VOICE_CLIPS = [
+      { id: "zentai_tsumugi", src: "sounds/zentai_tsumugi.wav", label: "全体大ダメージ（VOICEVOX:春日部つむぎ）" },
+      { id: "zentai_metan", src: "sounds/zentai_metan.wav", label: "全体大ダメージ（VOICEVOX:四国めたん）" },
+      { id: "zentai_zundamon", src: "sounds/zentai_zundamon.wav", label: "全体大ダメージ（VOICEVOX:ずんだもん）" },
+      { id: "zentai_hau", src: "sounds/zentai_hau.wav", label: "全体大ダメージ（VOICEVOX:雨晴はう）" },
+    ];
+    const voiceClipCache = {};
+    let voiceWarmedFor = null;
+    function findVoiceClip(id) { return VOICE_CLIPS.find(c => c.id === id) || null; }
+    function getVoiceAudio(id) {
+      const c = findVoiceClip(id);
+      if (!c || typeof Audio === "undefined") return null;
+      if (!voiceClipCache[id]) {
+        try { const a = new Audio(c.src); a.preload = "auto"; voiceClipCache[id] = a; } catch (e) { return null; }
+      }
+      return voiceClipCache[id];
+    }
+    function warmVoiceClips() {
+      try { (timeline || []).forEach(it => { if (it && it.voice) getVoiceAudio(it.voice); }); } catch (e) {}
+    }
+    // 鳴らせたら true。鳴らせない時は false（呼び出し側が、いつもの読み上げにもどす）
+    function playVoiceClip(id, fallbackText) {
+      const a = getVoiceAudio(id);
+      if (!a) return false;
+      try {
+        speechSynthesis.cancel();
+        a.pause(); a.currentTime = 0;
+        const pr = a.play();
+        if (pr && pr.catch) pr.catch(() => { if (fallbackText) speak(fallbackText); });
+        return true;
+      } catch (e) { return false; }
     }
 
     function speak(text, isSilent = false) {
@@ -5939,7 +5978,9 @@
 
     function previewCall(idx) {
       const it = timeline[idx];
-      if (it) speak(it.call || it.name);
+      if (!it) return;
+      if (it.voice && playVoiceClip(it.voice, it.call || it.name)) return;
+      speak(it.call || it.name);
     }
 
     function resetItemCall(idx) {
@@ -5976,9 +6017,13 @@
         ["vibrate", "スマホを振動させる"],
         ["phase", "フェーズ移行ボタンを光らせる"],
       ];
+      const voiceOpts = '<option value="">いつもの読み上げ（コールの文）</option>' +
+        VOICE_CLIPS.map(c => `<option value="${c.id}" ${item.voice === c.id ? "selected" : ""}>${c.label}</option>`).join("");
       panel.innerHTML = '<div class="fx-title">このコールのときの知らせ</div>' + rows.map(([key, label]) =>
         `<label class="fx-row"><input type="checkbox" ${item.fx[key] ? "checked" : ""} onchange="setItemFx(${idx}, '${key}', this.checked)"><span>${label}</span></label>`
-      ).join("");
+      ).join("") +
+        '<div class="fx-title" style="margin-top:8px">声（選ぶと、読み上げの代わりに鳴る）</div>' +
+        `<select class="fx-voice" onchange="setItemVoice(${idx}, this.value)">${voiceOpts}</select>`;
       return panel;
     }
     function toggleFxPanel(idx) {
@@ -6010,6 +6055,13 @@
       updateFxButton(idx);
       if (val && key === "vibrate") vibrateAlert();           // チェックした時に、振動をためせる
       if (val && key === "timer") setTimerGlow(true);          // タイマーの光り方をためせる
+    }
+    function setItemVoice(idx, id) {
+      const item = timeline[idx];
+      if (!item) return;
+      if (id) item.voice = id; else delete item.voice;
+      saveTimelineState();
+      if (id) { getVoiceAudio(id); playVoiceClip(id, item.call || item.name); }   // 選んだ時に、ためし聞き
     }
     // 互換：フェーズ移行ボタンの光だけを切り替える
     function togglePhaseHint(idx) {

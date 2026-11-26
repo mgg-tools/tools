@@ -1494,6 +1494,28 @@
     .fx-title { font-size: 0.72rem; font-weight: 700; color: #9fe3f2; margin-bottom: 4px; letter-spacing: 0.3px; }
     .fx-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 0.88rem; color: #e6f3ff; cursor: pointer; }
     .fx-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #2fb4c8; flex: 0 0 auto; }
+  
+    /* ズレ微調整を、タイマーカードの左右の余白へ（左＝マイナス・右＝プラス）。スタート/リセット/フェーズ移行から離して誤タップを防ぐ */
+    .timer-display {
+      display: grid !important;
+      grid-template-columns: 58px minmax(0, 1fr) 58px;
+      column-gap: 6px;
+      align-items: stretch;
+    }
+    .timer-display .time-large { font-size: clamp(36px, 11.5vw, 48px) !important; letter-spacing: 0 !important; white-space: nowrap; }
+    .timer-display .timer-center { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+    .timer-display .offset-side { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+    .timer-display .offset-side .btn-offset {
+      flex: 1 1 0;
+      min-height: 40px;
+      padding: 4px 2px !important;
+      font-size: 14px !important;
+      font-weight: 700 !important;
+      border-radius: 14px !important;
+      white-space: nowrap;
+    }
+    .timer-display .offset-minus .btn-offset { color: #fca5a5 !important; border-color: rgba(248, 113, 113, 0.45) !important; }
+    .timer-display .offset-plus .btn-offset { color: #86efac !important; border-color: rgba(74, 222, 128, 0.45) !important; }
   </style>
 </head>
 <body>
@@ -1541,6 +1563,12 @@
   <!-- タイマー表示 -->
     <!-- タイマー表示カード（美しいダークテーマ ＆ 超特大スタートボタン統合） -->
   <div class="timer-display">
+    <!-- ズレ微調整：左＝マイナス、右＝プラス（下のスタート/リセットから離して誤タップを防ぐ） -->
+    <div class="offset-side offset-minus">
+      <button class="btn-offset" onclick="adjustOffset(-1.0)" title="1秒戻す">-1秒</button>
+      <button class="btn-offset" onclick="adjustOffset(-0.2)" title="0.2秒戻す">-0.2秒</button>
+    </div>
+    <div class="timer-center">
     <!-- 開始秒数（カードの一番上） -->
     <div class="timer-sub-bar timer-sub-top">
       <div class="precount-stepper-box">
@@ -1554,7 +1582,11 @@
     <div class="time-large" id="displayTime">00:00.0</div>
     <div class="next-countdown" id="nextCountdownText">次のコールまで: --</div>
     <div class="next-call" id="nextCallText">待機中 (スタートで開始)</div>
-
+    </div>
+    <div class="offset-side offset-plus">
+      <button class="btn-offset" onclick="adjustOffset(1.0)" title="1秒進める">+1秒</button>
+      <button class="btn-offset" onclick="adjustOffset(0.2)" title="0.2秒進める">+0.2秒</button>
+    </div>
   </div>
 
   <!-- 左半分：スタート／一時停止／再開、右半分：リセット（ワイプのたびに押す）。スクロールしても画面の上に残る -->
@@ -1566,14 +1598,6 @@
       </button>
       <button class="btn-reset-huge" id="btnReset" onclick="resetTimer()" title="タイマーをリセット（ワイプしたらここ）">↺ リセット</button>
     </div>
-  </div>
-
-  <!-- ズレ微調整バー -->
-  <div class="offset-bar" style="margin-top:0; margin-bottom:10px;">
-    <button class="btn-offset" onclick="adjustOffset(-1.0)">-1秒</button>
-    <button class="btn-offset" onclick="adjustOffset(-0.2)">-0.2秒</button>
-    <button class="btn-offset" onclick="adjustOffset(0.2)">+0.2秒</button>
-    <button class="btn-offset" onclick="adjustOffset(1.0)">+1秒</button>
   </div>
 
   <div class="phase-jump-section">

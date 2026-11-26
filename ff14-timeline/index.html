@@ -1516,6 +1516,10 @@
     }
     .timer-display .offset-minus .btn-offset { color: #fca5a5 !important; border-color: rgba(248, 113, 113, 0.45) !important; }
     .timer-display .offset-plus .btn-offset { color: #86efac !important; border-color: rgba(74, 222, 128, 0.45) !important; }
+  
+    /* 背景のFF14ロゴが見えるように：背景色は html 側に持たせ、body は透明にする（body が不透明だと、奥(z-index:-1)のロゴが隠れる） */
+    html { background: radial-gradient(circle at 50% 0%, #0c1530 0%, #030a14 75%) #030a14 !important; min-height: 100%; }
+    body { background: transparent !important; }
   </style>
 </head>
 <body>

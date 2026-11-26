@@ -1634,11 +1634,7 @@
   <div id="viewSelect" style="display:none;" class="settings-panel">
     <div class="setting-item">
       <label class="setting-label">コンテンツ・フェーズ選択</label>
-      <select id="presetSelect" onchange="changePreset(this.value)">
-        <option value="p1">絶妖星乱舞 - P1 ケフカ(人間)</option>
-        <option value="p2">絶妖星乱舞 - P2 ゴッドケフカ前半</option>
-        <option value="p5">絶妖星乱舞 - P5 アルティメットケフカ</option>
-      </select>
+      <select id="presetSelect" onchange="changePreset(this.value)"></select>
     </div>
     <div class="setting-item" style="margin-top:10px;">
       <label class="setting-label">タイムラインのカスタム編集 (秒数, 技名, コール文)</label>
@@ -5571,6 +5567,7 @@
           chip.className = "btn-phase-chip";
         }
       });
+      try { updatePresetSelect(); } catch (e) {}
     }
 
     function renderPhaseQuickBar() {
@@ -5602,6 +5599,27 @@
       });
 
       updatePhaseSkipUI(true);
+    }
+
+    // 「フェーズ切替」タブのプルダウン：上のP1〜P5と同じ内容（通し＋各フェーズ）。今のフェーズに表示を合わせる
+    function updatePresetSelect() {
+      const sel = document.getElementById("presetSelect");
+      if (!sel) return;
+      const raid = (allRaids && allRaids[currentRaidId]) || {};
+      const label = raid.name || "";
+      const want = [];
+      if (PRESETS.full) want.push({ value: "full", text: (label ? label + " - " : "") + "通し（最初から最後まで）" });
+      getCurrentRaidPhases().forEach(ph => {
+        const k = ph.relKey || ph.key;
+        if (PRESETS[k]) want.push({ value: k, text: (label ? label + " - " : "") + ph.name });
+      });
+      const sig = want.map(o => o.value + "|" + o.text).join("\n");
+      if (sel.dataset.sig !== sig) {
+        sel.innerHTML = "";
+        want.forEach(o => { const op = document.createElement("option"); op.value = o.value; op.textContent = o.text; sel.appendChild(op); });
+        sel.dataset.sig = sig;
+      }
+      if (want.some(o => o.value === currentPresetKey)) sel.value = currentPresetKey;
     }
 
     function skipToNextPhase() {
@@ -6314,10 +6332,14 @@
       if (savedPre !== null) {
         preCountdownSec = parseFloat(savedPre);
       }
-      offsetSeconds = preCountdownSec;
+      const selPhase = key === "full" ? null : getCurrentRaidPhases().find(ph => (ph.relKey || ph.key) === key);
+      const selLead = selPhase ? (PHASE_LEAD[selPhase.key] || 0) : 0;
+      phaseLeadMode = selLead > 0;
+      offsetSeconds = selLead > 0 ? -selLead : preCountdownSec;
       updatePreCountUI();
-      updateDisplay(preCountdownSec);
+      updateDisplay(offsetSeconds);
       updateCustomTimelineText();
+      updatePhaseSkipUI(true);
 
         showToast("プリセットを変更しました");
         switchTab('list');

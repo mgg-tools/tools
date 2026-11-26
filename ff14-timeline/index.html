@@ -1521,6 +1521,11 @@
     /* 背景のFF14ロゴが見えるように：背景色は html 側に持たせ、body は透明にする（body が不透明だと、奥(z-index:-1)のロゴが隠れる） */
     html { background: radial-gradient(circle at 50% 0%, #0c1530 0%, #030a14 75%) #030a14 !important; min-height: 100%; }
     body { background: transparent !important; }
+  
+    /* PCなど横に広い画面では、スマホと同じ幅(最大520px)で中央に表示する（横に伸びきらない） */
+    @media (min-width: 700px) {
+      body { max-width: 520px !important; margin-left: auto !important; margin-right: auto !important; }
+    }
   </style>
 </head>
 <body>

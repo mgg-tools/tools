@@ -1528,81 +1528,43 @@
       body { max-width: 520px !important; margin-left: auto !important; margin-right: auto !important; }
     }
   
+    /* カンペウィンドウ：画面のちょうど半分(上/下)に出す。ピンチで拡大・ドラッグで移動 */
     .cheat-overlay {
-      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1000;
-      display: none; padding: 0; border: 0; cursor: pointer; background: #050a14;
-      -webkit-app-region: no-drag; touch-action: manipulation;
+      position: fixed; left: 0; right: 0; z-index: 1000; display: none; box-sizing: border-box;
+      height: 50vh; height: 50dvh; background: #050a14; overflow: hidden; touch-action: none;
+      -webkit-user-select: none; user-select: none; -webkit-app-region: no-drag;
     }
     .cheat-overlay.show { display: block; }
-    /* 上半分・下半分の枠内では画像を枠いっぱいに引き延ばして最大化し、全画面では縦横比を維持して最大表示する */
-    .cheat-overlay img { width: 100%; height: 100%; object-fit: fill; display: block; }
-    .cheat-overlay.pos-full img { object-fit: contain; }
-    .cheat-count { position: absolute; top: 6px; right: 8px; font: 800 18px/1 Consolas, "Roboto Mono", monospace; color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; background: rgba(0, 0, 0, 0.65); border-radius: 8px; padding: 3px 8px; z-index: 10; }
+    .cheat-overlay.pos-top { top: 0; bottom: auto; border-bottom: 2px solid #22d3ee; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6); }
+    .cheat-overlay.pos-bottom { top: auto; bottom: 0; border-top: 2px solid #22d3ee; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.6); }
+    .cheat-overlay.pos-full { top: 0; bottom: 0; height: auto; border: 0; box-shadow: none; }
+    .cheat-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
+    .cheat-stage img { position: absolute; left: 0; top: 0; max-width: none; max-height: none; transform-origin: 0 0; will-change: transform; pointer-events: none; -webkit-user-drag: none; }
+    .cheat-count { position: absolute; top: 6px; right: 46px; font: 800 18px/1 Consolas, "Roboto Mono", monospace; color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; background: rgba(0, 0, 0, 0.65); border-radius: 8px; padding: 3px 8px; z-index: 10; pointer-events: none; }
     .cheat-count:empty { display: none; }
-    .cheat-pos-badge { position: absolute; top: 6px; left: 8px; font: 700 12px/1.2 var(--font, sans-serif); color: #38bdf8; background: rgba(5, 12, 28, 0.85); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 6px; padding: 3px 8px; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,0.5); pointer-events: auto; }
-    .cheat-pos-badge:hover { background: rgba(14, 165, 233, 0.25); border-color: #38bdf8; }
-    .cheat-close-hint { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); font-size: 11px; color: rgba(255, 255, 255, 0.65); background: rgba(0, 0, 0, 0.55); padding: 2px 8px; border-radius: 10px; pointer-events: none; white-space: nowrap; }
-
-    /* PCなど横幅が大きい画面でも中央のカード幅(最大520px)に収まるようにする */
+    .cheat-pos-badge { position: absolute; top: 6px; left: 8px; font: 700 12px/1.2 var(--font, sans-serif); color: #38bdf8; background: rgba(5, 12, 28, 0.85); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 6px; padding: 4px 8px; z-index: 10; cursor: pointer; }
+    .cheat-x { position: absolute; top: 5px; right: 6px; width: 34px; height: 30px; font-size: 16px; line-height: 1; color: #fff; background: rgba(5, 12, 28, 0.85); border: 1px solid rgba(248, 113, 113, 0.6); border-radius: 8px; z-index: 10; cursor: pointer; }
+    .cheat-hint { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); font-size: 11px; color: rgba(255, 255, 255, 0.75); background: rgba(0, 0, 0, 0.55); padding: 2px 10px; border-radius: 10px; pointer-events: none; white-space: nowrap; z-index: 10; transition: opacity 0.6s; }
+    .cheat-hint.faded { opacity: 0; }
+    /* PCなど横に広い画面では、中央のカード幅(最大520px)に合わせる */
     @media (min-width: 700px) {
-      .cheat-overlay {
-        left: 50% !important;
-        right: auto !important;
-        transform: translateX(-50%);
-        width: 100% !important;
-        max-width: 520px !important;
-      }
-      .cheat-overlay.pos-top {
-        border-top-left-radius: 12px;
-        border-top-right-radius: 12px;
-      }
+      .cheat-overlay { left: 50%; right: auto; width: 100%; max-width: 520px; transform: translateX(-50%); }
     }
-
-    /* 上半分：画面最上部〜タブバー直前まで（操作パネル・タイマー全体の縦幅をフル活用して画像を大きく縦にも伸ばす） */
-    .cheat-overlay.pos-top {
-      top: var(--cheat-top, 0px) !important;
-      bottom: auto !important;
-      height: var(--cheat-top-height, 510px) !important;
-      min-height: 380px;
-      max-height: 600px;
-      background: rgba(5, 10, 20, 0.94);
-      backdrop-filter: blur(4px);
-      border-bottom: 2px solid #22d3ee;
-      border-bottom-left-radius: 12px;
-      border-bottom-right-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
-    }
-
-    /* 下半分：画面中央〜最下部まで（上のタイマーやスタート・リセット等の操作部が見える） */
-    .cheat-overlay.pos-bottom {
-      top: auto !important;
-      bottom: 0 !important;
-      height: 50dvh !important;
-      min-height: 240px;
-      max-height: 500px;
-      background: rgba(5, 10, 20, 0.94);
-      backdrop-filter: blur(4px);
-      border-top: 2px solid #22d3ee;
-      border-top-left-radius: 12px;
-      border-top-right-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.7);
-    }
-
-    /* 全画面：画面全体 */
-    .cheat-overlay.pos-full {
-      inset: 0 !important;
-      width: 100% !important;
-      height: 100% !important;
-      background: #050a14;
-    }
+    .fx-btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .fx-file { display: inline-block; }
+    .fx-pos-row { margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.78rem; color: #94a3b8; }
 
     .fx-all-btn { margin-top: 4px; padding: 6px 8px; font-size: 0.78rem; background: #0d1117; color: #bae6fd; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
   </style>
 </head>
 <body>
-  <button type="button" class="cheat-overlay pos-top" id="cheatOverlay" aria-label="カンペを閉じる" onclick="dismissCheat()"><img id="cheatImg" alt=""><span class="cheat-count" id="cheatCount"></span><span class="cheat-pos-badge" id="cheatPosBadge" onclick="cycleCheatPos(event)" title="タップで位置切替（上半分 / 下半分 / 全画面）">⇅ <span id="cheatPosLabel">上半分</span></span><span class="cheat-close-hint">タップで閉じる</span></button>
+  <div class="cheat-overlay pos-top" id="cheatOverlay" role="dialog" aria-label="カンペ">
+    <div class="cheat-stage" id="cheatStage"><img id="cheatImg" alt="" draggable="false"></div>
+    <span class="cheat-count" id="cheatCount"></span>
+    <button type="button" class="cheat-pos-badge" id="cheatPosBadge" onclick="cycleCheatPos(event)" title="タップで位置切替（上半分 / 下半分 / 全画面）">⇅ <span id="cheatPosLabel">上半分</span></button>
+    <button type="button" class="cheat-x" id="cheatClose" onclick="dismissCheat(event)" aria-label="カンペを閉じる">✕</button>
+    <span class="cheat-hint" id="cheatHint">ピンチで拡大・ドラッグで移動・タップで閉じる</span>
+  </div>
   <!-- 背景に浮かぶFF14メテオロゴウォーターマーク -->
   <div class="bg-meteor-watermark" aria-hidden="true"></div>
 
@@ -1737,13 +1699,13 @@
       </div>
     </div>
     <div class="setting-item" style="margin-top:6px;">
-      <label class="setting-label">カンペ表示位置（光の波動）</label>
+      <label class="setting-label">カンペウィンドウの位置</label>
       <select id="cheatPosSelect" class="setting-select" onchange="setCheatPos(this.value)">
         <option value="top">上半分（おすすめ・タイムラインが見える）</option>
         <option value="bottom">下半分（操作ボタンが見える）</option>
         <option value="full">全画面（大きく見せる）</option>
       </select>
-      <div class="setting-desc" style="font-size:0.75rem; color:#94a3b8; margin-top:2px;">光の波動のカンペ画像を画面のどこに出すか選べます。</div>
+      <div class="setting-desc" style="font-size:0.75rem; color:#94a3b8; margin-top:2px;">カンペの画像を、画面のちょうど半分（上／下）か全画面のどこに出すか選べます。</div>
     </div>
     <div class="setting-item" style="margin-top:6px;">
       <label class="setting-label">予告コールタイミング</label>
@@ -5528,8 +5490,9 @@
       }
     }
 
-    // ===== カンペ表示：P2「光の波動」(8か所)の配置画像を、着弾の9秒前〜着弾に、タイマーカードの上へ出す =====
+    // ===== カンペウィンドウ：画面のちょうど半分(上/下)に画像を出す。ピンチで拡大・ドラッグで移動 =====
     const CHEAT_SECONDS = 9;
+    const CHEAT_MAX_ZOOM = 8;
     const CHEAT_IMAGES = [1, 2, 3, 4, 5, 6, 7, 8].map(n => "cheat/cheat-" + n + ".jpg");
     function isCheatItem(it) { return !!it && typeof it.name === "string" && it.name.indexOf("光の波動") >= 0; }
     // その行が「光の波動」の何番目か(1〜8)。上から順に数える。8を超える／光の波動でない行は 0
@@ -5539,145 +5502,285 @@
       for (let i = 0; i <= idx; i++) if (isCheatItem(list[i])) n++;
       return n >= 1 && n <= CHEAT_IMAGES.length ? n : 0;
     }
-    const cheatPreloaded = {};
-    function preloadCheat(no) {
-      if (!no || cheatPreloaded[no] || typeof Image === "undefined") return;
-      try { const im = new Image(); im.src = CHEAT_IMAGES[no - 1]; cheatPreloaded[no] = im; } catch (e) {}
+    // その行のカンペ画像：自分で選んだ画像(item.cheatImg)があればそれ。なければ、光の波動の標準画像。どちらも無ければ空
+    function cheatSrcFor(list, idx) {
+      const it = list && list[idx];
+      if (!it) return "";
+      if (it.cheatImg) return it.cheatImg;
+      const n = cheatNoFor(list, idx);
+      return n ? CHEAT_IMAGES[n - 1] : "";
     }
+    const cheatPreloaded = {};
+    function preloadCheatSrc(src) {
+      if (!src || cheatPreloaded[src] || typeof Image === "undefined") return;
+      try { const im = new Image(); im.src = src; cheatPreloaded[src] = im; } catch (e) {}
+    }
+    function preloadCheat(no) { if (no) preloadCheatSrc(CHEAT_IMAGES[no - 1]); }
+
+    // ---- 位置（上半分／下半分／全画面）----
     const CHEAT_POS_KEY = "ff14_cheat_position";
     function getCheatPos() {
-      try {
-        const saved = localStorage.getItem(CHEAT_POS_KEY);
-        return (saved === "bottom" || saved === "full") ? saved : "top";
-      } catch (e) {
-        return "top";
-      }
+      try { const s = localStorage.getItem(CHEAT_POS_KEY); return (s === "bottom" || s === "full") ? s : "top"; } catch (e) { return "top"; }
     }
     function setCheatPos(pos) {
       if (pos !== "top" && pos !== "bottom" && pos !== "full") pos = "top";
       try { localStorage.setItem(CHEAT_POS_KEY, pos); } catch (e) {}
       applyCheatPosClass();
-      const labelMap = { top: "上半分（タイムライン優先）", bottom: "下半分（操作ボタン優先）", full: "全画面" };
-      showToast("カンペの表示位置を「" + (labelMap[pos] || pos) + "」にしたよ");
+      const labelMap = { top: "上半分", bottom: "下半分", full: "全画面" };
+      showToast("カンペの表示位置を「" + labelMap[pos] + "」にしたよ");
     }
     function cycleCheatPos(e) {
-      if (e) {
-        if (typeof e.stopPropagation === "function") e.stopPropagation();
-        if (typeof e.preventDefault === "function") e.preventDefault();
-      }
+      if (e) { if (typeof e.stopPropagation === "function") e.stopPropagation(); if (typeof e.preventDefault === "function") e.preventDefault(); }
       const order = ["top", "bottom", "full"];
-      const cur = getCheatPos();
-      const next = order[(order.indexOf(cur) + 1) % order.length];
-      setCheatPos(next);
+      setCheatPos(order[(order.indexOf(getCheatPos()) + 1) % order.length]);
+      setTimeout(() => cheatLayout(false), 30);     // 枠の大きさが変わるので、画像を置き直す
     }
     function applyCheatPosClass() {
       const ov = document.getElementById("cheatOverlay");
       if (!ov) return;
       const pos = getCheatPos();
-      ov.classList.remove("pos-top");
-      ov.classList.remove("pos-bottom");
-      ov.classList.remove("pos-full");
+      ov.classList.remove("pos-top"); ov.classList.remove("pos-bottom"); ov.classList.remove("pos-full");
       ov.classList.add("pos-" + pos);
-
-      if (pos === "top") {
-        let bottomLimit = 510;
-        const tabNav = document.querySelector(".tab-nav");
-        if (tabNav && typeof tabNav.getBoundingClientRect === "function") {
-          const rect = tabNav.getBoundingClientRect();
-          if (rect && typeof rect.top === "number" && rect.top > 250) {
-            bottomLimit = Math.round(rect.top);
-          }
-        } else {
-          const quickBar = document.getElementById("phaseQuickBar");
-          if (quickBar && typeof quickBar.getBoundingClientRect === "function") {
-            const rect = quickBar.getBoundingClientRect();
-            if (rect && typeof rect.bottom === "number" && rect.bottom > 250) {
-              bottomLimit = Math.round(rect.bottom);
-            }
-          }
-        }
-        if (ov.style) {
-          if (typeof ov.style.setProperty === "function") {
-            ov.style.setProperty("--cheat-top", "0px");
-            ov.style.setProperty("--cheat-top-height", bottomLimit + "px");
-          } else {
-            ov.style["--cheat-top"] = "0px";
-            ov.style["--cheat-top-height"] = bottomLimit + "px";
-          }
-        }
-      } else {
-        if (ov.style) {
-          if (typeof ov.style.removeProperty === "function") {
-            ov.style.removeProperty("--cheat-top");
-            ov.style.removeProperty("--cheat-top-height");
-          } else {
-            delete ov.style["--cheat-top"];
-            delete ov.style["--cheat-top-height"];
-          }
-        }
-      }
-
-      const posLabel = document.getElementById("cheatPosLabel");
-      if (posLabel) {
-        posLabel.textContent = pos === "top" ? "上半分" : (pos === "bottom" ? "下半分" : "全画面");
-      }
-      const selSettings = document.getElementById("cheatPosSelect");
-      if (selSettings && selSettings.value !== pos) selSettings.value = pos;
+      const lab = document.getElementById("cheatPosLabel");
+      if (lab) lab.textContent = pos === "top" ? "上半分" : (pos === "bottom" ? "下半分" : "全画面");
+      const sel = document.getElementById("cheatPosSelect");
+      if (sel && sel.value !== pos) sel.value = pos;
     }
 
-    let cheatShownNo = 0;
-    let activeCheat = null;
-    let dismissedCheat = null;
-    function dismissCheat(e) {
-      const ev = e || (typeof window !== "undefined" ? window.event : null);
-      if (ev && ev.target) {
-        if (typeof ev.target.closest === "function" && ev.target.closest("#cheatPosBadge")) {
-          return;
+    // ---- ピンチ・ドラッグの計算（画面の大きさと指の位置だけで決まる部分）----
+    function cheatFitScale(sw, sh, nw, nh) { return (nw > 0 && nh > 0 && sw > 0 && sh > 0) ? Math.min(sw / nw, sh / nh) : 1; }
+    // v = { z: 拡大の倍率(1=枠に収めた大きさ), fit: 枠に収める基本の倍率, tx, ty: 画像の左上の位置 }。枠からはみ出さないよう、画像が枠より小さい時は中央に
+    function cheatClamp(v, sw, sh, nw, nh) {
+      const s = v.fit * v.z, w = nw * s, h = nh * s;
+      const tx = w <= sw ? (sw - w) / 2 : Math.min(0, Math.max(sw - w, v.tx));
+      const ty = h <= sh ? (sh - h) / 2 : Math.min(0, Math.max(sh - h, v.ty));
+      return { z: v.z, fit: v.fit, tx, ty };
+    }
+    // 枠の中の点(cx, cy)を動かさずに、倍率を newZ にする
+    function cheatZoomAt(v, newZ, cx, cy, sw, sh, nw, nh) {
+      newZ = Math.min(CHEAT_MAX_ZOOM, Math.max(1, newZ));
+      const s0 = v.fit * v.z, s1 = v.fit * newZ;
+      const ix = (cx - v.tx) / s0, iy = (cy - v.ty) / s0;
+      return cheatClamp({ z: newZ, fit: v.fit, tx: cx - ix * s1, ty: cy - iy * s1 }, sw, sh, nw, nh);
+    }
+    const cheatView = { z: 1, fit: 1, tx: 0, ty: 0, nw: 0, nh: 0, sw: 0, sh: 0 };
+    function cheatApply() {
+      const img = document.getElementById("cheatImg");
+      if (!img || !cheatView.nw) return;
+      img.style.width = cheatView.nw + "px";
+      img.style.height = cheatView.nh + "px";
+      img.style.transform = "translate(" + cheatView.tx + "px," + cheatView.ty + "px) scale(" + (cheatView.fit * cheatView.z) + ")";
+    }
+    // 枠の大きさと画像の大きさから、最初の置き方(枠にぴったり収める)を決める。resetZoom=false なら、今の拡大を保つ
+    function cheatLayout(resetZoom) {
+      const stage = document.getElementById("cheatStage"), img = document.getElementById("cheatImg");
+      if (!stage || !img) return;
+      const r = typeof stage.getBoundingClientRect === "function" ? stage.getBoundingClientRect() : { width: 0, height: 0 };
+      const sw = stage.clientWidth || r.width, sh = stage.clientHeight || r.height;
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      if (!nw || !nh || !sw || !sh) return;
+      cheatView.nw = nw; cheatView.nh = nh; cheatView.sw = sw; cheatView.sh = sh;
+      cheatView.fit = cheatFitScale(sw, sh, nw, nh);
+      if (resetZoom) { cheatView.z = 1; cheatView.tx = 0; cheatView.ty = 0; }
+      Object.assign(cheatView, cheatClamp(cheatView, sw, sh, nw, nh));
+      cheatApply();
+    }
+    const cheatPtrs = new Map();
+    let cheatGesture = null, cheatLastTap = 0;
+    function cheatLocal(e) {
+      const stage = document.getElementById("cheatStage");
+      const r = stage && typeof stage.getBoundingClientRect === "function" ? stage.getBoundingClientRect() : { left: 0, top: 0 };
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+    function cheatTwo() { const a = [...cheatPtrs.values()]; return [a[0], a[1]]; }
+    function cheatStartPinch() {
+      const [a, b] = cheatTwo();
+      cheatGesture = { type: "pinch", d0: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), cx0: (a.x + b.x) / 2, cy0: (a.y + b.y) / 2, v0: Object.assign({}, cheatView), moved: true };
+    }
+    function cheatPointerDown(e) {
+      if (!cheatView.nw) return;
+      const p = cheatLocal(e);
+      cheatPtrs.set(e.pointerId, p);
+      try { if (e.currentTarget && e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {}
+      if (cheatPtrs.size === 1) cheatGesture = { type: "pan", sx: p.x, sy: p.y, tx: cheatView.tx, ty: cheatView.ty, t: Date.now(), moved: false };
+      else if (cheatPtrs.size === 2) cheatStartPinch();
+    }
+    function cheatPointerMove(e) {
+      if (!cheatPtrs.has(e.pointerId) || !cheatGesture) return;
+      const p = cheatLocal(e);
+      cheatPtrs.set(e.pointerId, p);
+      const { sw, sh, nw, nh } = cheatView;
+      if (cheatGesture.type === "pinch" && cheatPtrs.size >= 2) {
+        const [a, b] = cheatTwo();
+        const d = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+        const g = cheatGesture, v0 = g.v0;
+        const z = Math.min(CHEAT_MAX_ZOOM, Math.max(1, v0.z * d / g.d0));
+        const s0 = v0.fit * v0.z, s1 = v0.fit * z;
+        const ix = (g.cx0 - v0.tx) / s0, iy = (g.cy0 - v0.ty) / s0;      // 指を置いた時に、指の下にあった画像の点
+        Object.assign(cheatView, cheatClamp({ z, fit: v0.fit, tx: cx - ix * s1, ty: cy - iy * s1 }, sw, sh, nw, nh));
+        cheatApply();
+      } else if (cheatGesture.type === "pan") {
+        const g = cheatGesture, dx = p.x - g.sx, dy = p.y - g.sy;
+        if (Math.hypot(dx, dy) > 8) g.moved = true;
+        if (g.moved && cheatView.z > 1.001) {
+          Object.assign(cheatView, cheatClamp({ z: cheatView.z, fit: cheatView.fit, tx: g.tx + dx, ty: g.ty + dy }, sw, sh, nw, nh));
+          cheatApply();
         }
       }
-      dismissedCheat = activeCheat;
+    }
+    function cheatPointerUp(e) {
+      if (!cheatPtrs.has(e.pointerId)) return;
+      const g = cheatGesture;
+      const wasSingle = cheatPtrs.size === 1;
+      cheatPtrs.delete(e.pointerId);
+      if (wasSingle && g && g.type === "pan" && !g.moved && e.type !== "pointercancel" && Date.now() - g.t < 350) {
+        const now = Date.now();
+        if (cheatView.z > 1.03) {                       // 拡大中：ダブルタップで元の大きさに戻す（1回だけのタップでは閉じない）
+          if (now - cheatLastTap < 320) { cheatView.z = 1; cheatView.tx = 0; cheatView.ty = 0; Object.assign(cheatView, cheatClamp(cheatView, cheatView.sw, cheatView.sh, cheatView.nw, cheatView.nh)); cheatApply(); cheatLastTap = 0; }
+          else cheatLastTap = now;
+        } else {                                        // 等倍：タップで閉じる
+          dismissCheat();
+        }
+      }
+      if (cheatPtrs.size === 1) {                       // 2本→1本になった時は、残った指から移動をつづける（画像が飛ばないように）
+        const q = [...cheatPtrs.values()][0];
+        cheatGesture = { type: "pan", sx: q.x, sy: q.y, tx: cheatView.tx, ty: cheatView.ty, t: 0, moved: true };
+      } else if (cheatPtrs.size === 0) cheatGesture = null;
+    }
+    function cheatWheel(e) {
+      if (!cheatView.nw) return;
+      if (typeof e.preventDefault === "function") e.preventDefault();
+      const p = cheatLocal(e);
+      const z = cheatView.z * Math.exp(-(e.deltaY || 0) * 0.0015);
+      Object.assign(cheatView, cheatZoomAt(cheatView, z, p.x, p.y, cheatView.sw, cheatView.sh, cheatView.nw, cheatView.nh));
+      cheatApply();
+    }
+    function initCheatGestures() {
+      const stage = document.getElementById("cheatStage");
+      if (!stage || stage.__cheatBound) return;
+      stage.__cheatBound = true;
+      stage.addEventListener("pointerdown", cheatPointerDown);
+      stage.addEventListener("pointermove", cheatPointerMove);
+      stage.addEventListener("pointerup", cheatPointerUp);
+      stage.addEventListener("pointercancel", cheatPointerUp);
+      stage.addEventListener("wheel", cheatWheel, { passive: false });
+      window.addEventListener("resize", () => { const ov = document.getElementById("cheatOverlay"); if (ov && ov.classList.contains("show")) cheatLayout(false); });
+    }
+
+    // ---- 表示・閉じる ----
+    let cheatShownSrc = "", cheatManual = false, activeCheat = null, dismissedCheat = null;
+    function dismissCheat(e) {
+      if (e && typeof e.stopPropagation === "function") e.stopPropagation();
+      dismissedCheat = activeCheat;      // 自動表示は、その回の間は出し直さない
       hideCheat();
     }
     function hideCheat() {
       const ov = document.getElementById("cheatOverlay");
       if (ov) ov.classList.remove("show");
-      cheatShownNo = 0;
-      activeCheat = null;
+      cheatShownSrc = ""; cheatManual = false; activeCheat = null;
+      cheatPtrs.clear(); cheatGesture = null;
     }
-    function showCheat(no, secLeft) {
+    function showCheatSrc(src, secLeft, manual) {
       const ov = document.getElementById("cheatOverlay"), img = document.getElementById("cheatImg"), cnt = document.getElementById("cheatCount");
-      if (!ov || !img) return;
+      if (!ov || !img || !src) return;
       applyCheatPosClass();
-      if (cheatShownNo !== no) { img.src = CHEAT_IMAGES[no - 1]; cheatShownNo = no; }
+      cheatManual = !!manual;
+      if (cheatShownSrc !== src) {
+        cheatShownSrc = src;
+        cheatView.nw = 0; cheatView.z = 1; cheatView.tx = 0; cheatView.ty = 0;
+        img.onload = () => cheatLayout(true);
+        img.src = src;
+        const hint = document.getElementById("cheatHint");
+        if (hint) { hint.classList.remove("faded"); setTimeout(() => hint.classList.add("faded"), 3500); }
+      }
       if (cnt) cnt.textContent = secLeft > 0 ? secLeft.toFixed(1) : "";
       ov.classList.add("show");
+      if (img.complete && img.naturalWidth && !cheatView.nw) cheatLayout(true);
     }
-    // 毎回のタイマー更新で呼ぶ。着弾(item.time)の9秒前から、着弾までの間だけ表示
+    function showCheat(no, secLeft) { if (no) showCheatSrc(CHEAT_IMAGES[no - 1], secLeft, false); }
+    // 毎回のタイマー更新で呼ぶ。着弾(item.time)の9秒前から、着弾までの間だけ自動表示（手で開いた時は、勝手に閉じない）
     function updateCheatOverlay(elapsed) {
-      let hit = 0, left = 0, item = null;
+      if (cheatManual) return;
+      let hitSrc = "", left = 0, item = null;
       for (let i = 0; i < timeline.length; i++) {
         const it = timeline[i];
         if (!it || !it.enabled) continue;
         normFx(it);
         if (!it.fx.cheat) continue;
-        const no = cheatNoFor(timeline, i);
-        if (!no) continue;
-        if (elapsed >= it.time - CHEAT_SECONDS && elapsed < it.time) {
-          hit = no;
-          left = it.time - elapsed;
-          item = it;
-          break;
-        }
+        const src = cheatSrcFor(timeline, i);
+        if (!src) continue;
+        if (elapsed >= it.time - CHEAT_SECONDS && elapsed < it.time) { hitSrc = src; left = it.time - elapsed; item = it; break; }
       }
       if (item !== dismissedCheat) dismissedCheat = null;
-      if (hit && item !== dismissedCheat) {
-        showCheat(hit, left);
-        activeCheat = item;
-      } else if (cheatShownNo) hideCheat();
+      if (hitSrc && item !== dismissedCheat) { showCheatSrc(hitSrc, left, false); activeCheat = item; }
+      else if (cheatShownSrc) hideCheat();
     }
     function warmCheatImages() {
-      try { (timeline || []).forEach((it, i) => { if (it && it.fx && it.fx.cheat) preloadCheat(cheatNoFor(timeline, i)); }); } catch (e) {}
+      try { (timeline || []).forEach((it, i) => { if (it && it.fx && it.fx.cheat) preloadCheatSrc(cheatSrcFor(timeline, i)); }); } catch (e) {}
     }
+
+    // ---- 自分の画像を選んでカンペにする（🔆パネルから）----
+    function cheatScaleDims(w, h, max) { const k = Math.min(1, max / Math.max(w, h, 1)); return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))]; }
+    function refreshFxPanel(idx) {
+      const c = document.getElementById("row-" + idx), pn = c && c.querySelector(".fx-panel");
+      if (pn) pn.replaceWith(buildFxPanel(idx));
+    }
+    function setCheatImage(idx, url) {
+      const it = timeline[idx];
+      if (!it) return false;
+      const prev = it.cheatImg, prevFx = normFx(it).fx.cheat;
+      it.cheatImg = url; it.fx.cheat = true;
+      try {
+        localStorage.setItem(`ff14_timeline_${currentRaidId}_${currentPresetKey}`, JSON.stringify(timeline));
+      } catch (e) {
+        if (prev) it.cheatImg = prev; else delete it.cheatImg;
+        it.fx.cheat = prevFx;
+        showToast("保存する場所がいっぱいで入れられなかったよ。他のカンペ画像をはずしてね");
+        return false;
+      }
+      updateFxButton(idx); refreshFxPanel(idx);
+      showToast("カンペの画像を入れたよ（" + CHEAT_SECONDS + "秒前〜着弾で出るよ）");
+      return true;
+    }
+    function pickCheatImage(idx, input) {
+      const f = input && input.files && input.files[0];
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          try {
+            let max = 1400, q = 0.82, url = "";
+            for (let i = 0; i < 4; i++) {          // 保存場所を使いすぎないよう、大きい画像は小さくして保存する
+              const d = cheatScaleDims(im.naturalWidth, im.naturalHeight, max);
+              const c = document.createElement("canvas"); c.width = d[0]; c.height = d[1];
+              c.getContext("2d").drawImage(im, 0, 0, d[0], d[1]);
+              url = c.toDataURL("image/jpeg", q);
+              if (url.length < 600000) break;
+              max = Math.round(max * 0.75); q = Math.max(0.6, q - 0.08);
+            }
+            setCheatImage(idx, url);
+          } catch (e) { showToast("その画像は読めなかったよ"); }
+        };
+        im.onerror = () => showToast("その画像は読めなかったよ");
+        im.src = rd.result;
+      };
+      rd.readAsDataURL(f);
+      try { input.value = ""; } catch (e) {}
+    }
+    function removeCheatImage(idx) {
+      const it = timeline[idx];
+      if (!it) return;
+      delete it.cheatImg;
+      if (!cheatSrcFor(timeline, idx)) normFx(it).fx.cheat = false;
+      saveTimelineState(); updateFxButton(idx); refreshFxPanel(idx);
+      showToast("自分のカンペ画像をはずしたよ");
+    }
+    function openCheatNow(idx) {
+      const src = cheatSrcFor(timeline, idx);
+      if (src) showCheatSrc(src, 0, true);
+    }
+    initCheatGestures();
 
     // ===== 声のクリップ（音声ファイル）。コールに選ぶと、読み上げの代わりに鳴る =====
     // 声は VOICEVOX で作成。公開するので、作品内にクレジット表記が必要（下の label に入れてある）
@@ -6245,6 +6348,19 @@
       const btn = card && card.querySelector(".btn-hint-toggle");
       if (btn && timeline[idx]) btn.classList.toggle("on", fxAny(timeline[idx]));
     }
+    // 🔆パネルの「カンペ」の部分（どの行でも、自分の画像を選べる。光の波動には標準の画像がある）
+    function cheatPanelHtml(idx, item) {
+      const src = cheatSrcFor(timeline, idx), no = cheatNoFor(timeline, idx), pos = getCheatPos();
+      const std = no && !item.cheatImg ? `（光の波動 ${no}回目の標準のカンペ）` : "";
+      return '<div class="fx-title" style="margin-top:8px">カンペ（画面の半分に画像を出す。ピンチで拡大）</div>' +
+        (src ? `<label class="fx-row"><input type="checkbox" ${item.fx.cheat ? "checked" : ""} onchange="setItemFx(${idx}, 'cheat', this.checked)"><span>着弾${CHEAT_SECONDS}秒前〜着弾に自動で出す${std}</span></label>`
+             : '<div style="font-size:0.78rem;color:#94a3b8;margin:2px 0">画像を選ぶと、この行のカンペにできるよ</div>') +
+        `<div class="fx-btn-row"><label class="fx-all-btn fx-file">画像を選ぶ<input type="file" accept="image/*" style="display:none" onchange="pickCheatImage(${idx}, this)"></label>` +
+        (src ? `<button class="fx-all-btn" type="button" onclick="openCheatNow(${idx})">今ひらく</button>` : "") +
+        (item.cheatImg ? `<button class="fx-all-btn" type="button" onclick="removeCheatImage(${idx})">自分の画像をはずす</button>` : "") + '</div>' +
+        (no ? '<div class="fx-btn-row"><button class="fx-all-btn" type="button" onclick="setAllCheat(true)">光の波動の全部で表示する</button><button class="fx-all-btn" type="button" onclick="setAllCheat(false)">全部やめる</button></div>' : "") +
+        `<div class="fx-pos-row"><span>表示位置</span><select class="fx-voice" style="margin:0;flex:1" onchange="setCheatPos(this.value)"><option value="top" ${pos === "top" ? "selected" : ""}>上半分</option><option value="bottom" ${pos === "bottom" ? "selected" : ""}>下半分</option><option value="full" ${pos === "full" ? "selected" : ""}>全画面</option></select></div>`;
+    }
     function buildFxPanel(idx) {
       const item = normFx(timeline[idx]);
       const panel = document.createElement("div");
@@ -6260,9 +6376,7 @@
       panel.innerHTML = '<div class="fx-title">このコールのときの知らせ</div>' + rows.map(([key, label]) =>
         `<label class="fx-row"><input type="checkbox" ${item.fx[key] ? "checked" : ""} onchange="setItemFx(${idx}, '${key}', this.checked)"><span>${label}</span></label>`
       ).join("") +
-        (cheatNoFor(timeline, idx) ? `<label class="fx-row"><input type="checkbox" ${item.fx.cheat ? "checked" : ""} onchange="setItemFx(${idx}, 'cheat', this.checked)"><span>カンペを表示（${cheatNoFor(timeline, idx)}回目・着弾${CHEAT_SECONDS}秒前〜着弾）</span></label>` +
-          `<button class="fx-all-btn" type="button" onclick="setAllCheat(true)">光の波動の全部で表示する</button> <button class="fx-all-btn" type="button" onclick="setAllCheat(false)">全部やめる</button>` +
-          `<div style="margin-top:6px; display:flex; align-items:center; justify-content:space-between; gap:6px;"><span style="font-size:0.78rem; color:#94a3b8;">表示位置:</span><select class="fx-voice" style="margin:0; flex:1;" onchange="setCheatPos(this.value)"><option value="top" ${getCheatPos()==="top"?"selected":""}>上半分（タイムライン優先）</option><option value="bottom" ${getCheatPos()==="bottom"?"selected":""}>下半分（操作ボタン優先）</option><option value="full" ${getCheatPos()==="full"?"selected":""}>全画面</option></select></div>` : "") +
+        cheatPanelHtml(idx, item) +
         '<div class="fx-title" style="margin-top:8px">声（選ぶと、読み上げの代わりに鳴る）</div>' +
         `<select class="fx-voice" onchange="setItemVoice(${idx}, this.value)">${voiceOpts}</select>`;
       return panel;
@@ -6296,7 +6410,7 @@
       updateFxButton(idx);
       if (val && key === "vibrate") vibrateAlert();           // チェックした時に、振動をためせる
       if (val && key === "timer") setTimerGlow(true);          // タイマーの光り方をためせる
-      if (val && key === "cheat") { const no = cheatNoFor(timeline, idx); if (no) { showCheat(no, 0); setTimeout(() => { if (!isRunning) hideCheat(); }, 2500); } }
+      if (val && key === "cheat") { const s = cheatSrcFor(timeline, idx); if (s) { showCheatSrc(s, 0, true); setTimeout(() => { if (!isRunning && cheatManual) hideCheat(); }, 2500); } }
     }
     function setAllCheat(on) {
       let n = 0;

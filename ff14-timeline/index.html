@@ -1552,15 +1552,19 @@
         width: 100% !important;
         max-width: 520px !important;
       }
+      .cheat-overlay.pos-top {
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+      }
     }
 
-    /* 上半分：プルダウンの下〜画面中央まで（下の自動スクロールタイムラインが見える） */
+    /* 上半分：画面最上部〜タブバー直前まで（操作パネル・タイマー全体の縦幅をフル活用して画像を大きく縦にも伸ばす） */
     .cheat-overlay.pos-top {
-      top: var(--cheat-top, 86px) !important;
+      top: var(--cheat-top, 0px) !important;
       bottom: auto !important;
-      height: calc(52dvh - var(--cheat-top, 86px) + 20px) !important;
-      min-height: 240px;
-      max-height: 480px;
+      height: var(--cheat-top-height, 510px) !important;
+      min-height: 380px;
+      max-height: 600px;
       background: rgba(5, 10, 20, 0.94);
       backdrop-filter: blur(4px);
       border-bottom: 2px solid #22d3ee;
@@ -5576,20 +5580,40 @@
       ov.classList.add("pos-" + pos);
 
       if (pos === "top") {
-        const raidBar = document.querySelector(".raid-selector-bar");
-        let topOffset = 86;
-        if (raidBar && typeof raidBar.getBoundingClientRect === "function") {
-          const rect = raidBar.getBoundingClientRect();
-          if (rect && typeof rect.bottom === "number") topOffset = Math.max(70, Math.round(rect.bottom));
+        let bottomLimit = 510;
+        const tabNav = document.querySelector(".tab-nav");
+        if (tabNav && typeof tabNav.getBoundingClientRect === "function") {
+          const rect = tabNav.getBoundingClientRect();
+          if (rect && typeof rect.top === "number" && rect.top > 250) {
+            bottomLimit = Math.round(rect.top);
+          }
+        } else {
+          const quickBar = document.getElementById("phaseQuickBar");
+          if (quickBar && typeof quickBar.getBoundingClientRect === "function") {
+            const rect = quickBar.getBoundingClientRect();
+            if (rect && typeof rect.bottom === "number" && rect.bottom > 250) {
+              bottomLimit = Math.round(rect.bottom);
+            }
+          }
         }
         if (ov.style) {
-          if (typeof ov.style.setProperty === "function") ov.style.setProperty("--cheat-top", topOffset + "px");
-          else ov.style["--cheat-top"] = topOffset + "px";
+          if (typeof ov.style.setProperty === "function") {
+            ov.style.setProperty("--cheat-top", "0px");
+            ov.style.setProperty("--cheat-top-height", bottomLimit + "px");
+          } else {
+            ov.style["--cheat-top"] = "0px";
+            ov.style["--cheat-top-height"] = bottomLimit + "px";
+          }
         }
       } else {
         if (ov.style) {
-          if (typeof ov.style.removeProperty === "function") ov.style.removeProperty("--cheat-top");
-          else delete ov.style["--cheat-top"];
+          if (typeof ov.style.removeProperty === "function") {
+            ov.style.removeProperty("--cheat-top");
+            ov.style.removeProperty("--cheat-top-height");
+          } else {
+            delete ov.style["--cheat-top"];
+            delete ov.style["--cheat-top-height"];
+          }
         }
       }
 

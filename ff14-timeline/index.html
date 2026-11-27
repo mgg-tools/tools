@@ -1527,6 +1527,17 @@
     @media (min-width: 700px) {
       body { max-width: 520px !important; margin-left: auto !important; margin-right: auto !important; }
     }
+  
+    /* カンペ：タイマーカードの上に重ねる(左右の±ボタンは見えたまま、真ん中に画像)。タップはそのまま下に通す */
+    .timer-display { position: relative; overflow: visible !important; }
+    .timer-display:has(.cheat-overlay.show) { z-index: 60 !important; }
+    .cheat-overlay { position: absolute; left: 50%; top: 3px; height: 232px; max-height: 66vw; transform: translateX(-50%); aspect-ratio: 420 / 455; z-index: 6; pointer-events: none; display: none;
+      border-radius: 10px; overflow: hidden; border: 2px solid #22d3ee; background: #050a14; }
+    .cheat-overlay.show { display: block; }
+    .cheat-overlay img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .cheat-count { position: absolute; top: 4px; right: 6px; font: 800 18px/1 Consolas, "Roboto Mono", monospace; color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; background: rgba(0, 0, 0, 0.55); border-radius: 8px; padding: 2px 6px; }
+    .cheat-count:empty { display: none; }
+    .fx-all-btn { margin-top: 4px; padding: 6px 8px; font-size: 0.78rem; background: #0d1117; color: #bae6fd; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -1594,6 +1605,7 @@
     <div class="next-countdown" id="nextCountdownText">次のコールまで: --</div>
     <div class="next-call" id="nextCallText">待機中 (スタートで開始)</div>
     </div>
+    <div class="cheat-overlay" id="cheatOverlay" aria-hidden="true"><img id="cheatImg" alt="カンペ"><span class="cheat-count" id="cheatCount"></span></div>
     <div class="offset-side offset-plus">
       <button class="btn-offset" onclick="adjustOffset(1.0)" title="1秒進める">+1秒</button>
       <button class="btn-offset" onclick="adjustOffset(0.2)" title="0.2秒進める">+0.2秒</button>
@@ -5063,9 +5075,9 @@
       if (!item) return item;
       if (!item.fx || typeof item.fx !== "object") {
         const on = !!item.phaseHint;
-        item.fx = { timer: false, vibrate: on, phase: on };
+        item.fx = { timer: false, vibrate: on, phase: on, cheat: false };
       } else {
-        item.fx = { timer: !!item.fx.timer, vibrate: !!item.fx.vibrate, phase: !!item.fx.phase };
+        item.fx = { timer: !!item.fx.timer, vibrate: !!item.fx.vibrate, phase: !!item.fx.phase, cheat: !!item.fx.cheat };
       }
       item.phaseHint = item.fx.phase;
       return item;
@@ -5319,6 +5331,7 @@
     function stopTimer() {
       isRunning = false;
       isPaused = true;
+      hideCheat();
       clearInterval(timerInterval);
       speechSynthesis.cancel();
       updateTimerButtonState();
@@ -5332,6 +5345,7 @@
       speechSynthesis.cancel();
       setPhaseGlow(false);
       setTimerGlow(false);
+      hideCheat();
       phaseLeadMode = false;
       currentRowIdx = -1;
       offsetSeconds = preCountdownSec;
@@ -5399,7 +5413,8 @@
     }
 
     function checkTimelineTriggers(elapsed) {
-      if (voiceWarmedFor !== timeline) { voiceWarmedFor = timeline; warmVoiceClips(); }
+      if (voiceWarmedFor !== timeline) { voiceWarmedFor = timeline; warmVoiceClips(); warmCheatImages(); }
+      updateCheatOverlay(elapsed);
       let nextItem = null;
       let minDiff = Infinity;
 
@@ -5440,6 +5455,53 @@
         document.getElementById("nextCallText").textContent = "以降のコールはありません";
         document.getElementById("nextCountdownText").textContent = "";
       }
+    }
+
+    // ===== カンペ表示：P2「光の波動」(8か所)の配置画像を、着弾の9秒前〜着弾に、タイマーカードの上へ出す =====
+    const CHEAT_SECONDS = 9;
+    const CHEAT_IMAGES = [1, 2, 3, 4, 5, 6, 7, 8].map(n => "cheat/cheat-" + n + ".jpg");
+    function isCheatItem(it) { return !!it && typeof it.name === "string" && it.name.indexOf("光の波動") >= 0; }
+    // その行が「光の波動」の何番目か(1〜8)。上から順に数える。8を超える／光の波動でない行は 0
+    function cheatNoFor(list, idx) {
+      if (!list || !isCheatItem(list[idx])) return 0;
+      let n = 0;
+      for (let i = 0; i <= idx; i++) if (isCheatItem(list[i])) n++;
+      return n >= 1 && n <= CHEAT_IMAGES.length ? n : 0;
+    }
+    const cheatPreloaded = {};
+    function preloadCheat(no) {
+      if (!no || cheatPreloaded[no] || typeof Image === "undefined") return;
+      try { const im = new Image(); im.src = CHEAT_IMAGES[no - 1]; cheatPreloaded[no] = im; } catch (e) {}
+    }
+    let cheatShownNo = 0;
+    function hideCheat() {
+      const ov = document.getElementById("cheatOverlay");
+      if (ov) ov.classList.remove("show");
+      cheatShownNo = 0;
+    }
+    function showCheat(no, secLeft) {
+      const ov = document.getElementById("cheatOverlay"), img = document.getElementById("cheatImg"), cnt = document.getElementById("cheatCount");
+      if (!ov || !img) return;
+      if (cheatShownNo !== no) { img.src = CHEAT_IMAGES[no - 1]; cheatShownNo = no; }
+      if (cnt) cnt.textContent = secLeft > 0 ? secLeft.toFixed(1) : "";
+      ov.classList.add("show");
+    }
+    // 毎回のタイマー更新で呼ぶ。着弾(item.time)の9秒前から、着弾までの間だけ表示
+    function updateCheatOverlay(elapsed) {
+      let hit = 0, left = 0;
+      for (let i = 0; i < timeline.length; i++) {
+        const it = timeline[i];
+        if (!it || !it.enabled) continue;
+        normFx(it);
+        if (!it.fx.cheat) continue;
+        const no = cheatNoFor(timeline, i);
+        if (!no) continue;
+        if (elapsed >= it.time - CHEAT_SECONDS && elapsed < it.time) { hit = no; left = it.time - elapsed; break; }
+      }
+      if (hit) showCheat(hit, left); else if (cheatShownNo) hideCheat();
+    }
+    function warmCheatImages() {
+      try { (timeline || []).forEach((it, i) => { if (it && it.fx && it.fx.cheat) preloadCheat(cheatNoFor(timeline, i)); }); } catch (e) {}
     }
 
     // ===== 声のクリップ（音声ファイル）。コールに選ぶと、読み上げの代わりに鳴る =====
@@ -6001,7 +6063,7 @@
     }
 
     // ===== コールごとの「知らせ」設定（🔆を押すとパネルが開く）=====
-    function fxAny(item) { normFx(item); return !!(item.fx.timer || item.fx.vibrate || item.fx.phase); }
+    function fxAny(item) { normFx(item); return !!(item.fx.timer || item.fx.vibrate || item.fx.phase || item.fx.cheat); }
     function updateFxButton(idx) {
       const card = document.getElementById("row-" + idx);
       const btn = card && card.querySelector(".btn-hint-toggle");
@@ -6022,6 +6084,8 @@
       panel.innerHTML = '<div class="fx-title">このコールのときの知らせ</div>' + rows.map(([key, label]) =>
         `<label class="fx-row"><input type="checkbox" ${item.fx[key] ? "checked" : ""} onchange="setItemFx(${idx}, '${key}', this.checked)"><span>${label}</span></label>`
       ).join("") +
+        (cheatNoFor(timeline, idx) ? `<label class="fx-row"><input type="checkbox" ${item.fx.cheat ? "checked" : ""} onchange="setItemFx(${idx}, 'cheat', this.checked)"><span>カンペを表示（${cheatNoFor(timeline, idx)}回目・着弾${CHEAT_SECONDS}秒前〜着弾）</span></label>` +
+          `<button class="fx-all-btn" type="button" onclick="setAllCheat(true)">光の波動の全部で表示する</button> <button class="fx-all-btn" type="button" onclick="setAllCheat(false)">全部やめる</button>` : "") +
         '<div class="fx-title" style="margin-top:8px">声（選ぶと、読み上げの代わりに鳴る）</div>' +
         `<select class="fx-voice" onchange="setItemVoice(${idx}, this.value)">${voiceOpts}</select>`;
       return panel;
@@ -6055,6 +6119,15 @@
       updateFxButton(idx);
       if (val && key === "vibrate") vibrateAlert();           // チェックした時に、振動をためせる
       if (val && key === "timer") setTimerGlow(true);          // タイマーの光り方をためせる
+      if (val && key === "cheat") { const no = cheatNoFor(timeline, idx); if (no) { showCheat(no, 0); setTimeout(() => { if (!isRunning) hideCheat(); }, 2500); } }
+    }
+    function setAllCheat(on) {
+      let n = 0;
+      timeline.forEach((it, i) => { if (cheatNoFor(timeline, i)) { normFx(it).fx.cheat = !!on; n++; } });
+      saveTimelineState();
+      timeline.forEach((it, i) => updateFxButton(i));
+      if (fxOpenIdx >= 0) { const c = document.getElementById("row-" + fxOpenIdx); const pn = c && c.querySelector(".fx-panel"); if (pn) { pn.replaceWith(buildFxPanel(fxOpenIdx)); } }
+      showToast(on ? `光の波動 ${n}か所でカンペを表示するよ` : "カンペ表示をやめたよ");
     }
     function setItemVoice(idx, id) {
       const item = timeline[idx];

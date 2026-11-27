@@ -1528,11 +1528,11 @@
       body { max-width: 520px !important; margin-left: auto !important; margin-right: auto !important; }
     }
   
-    /* カンペ：タイマーカードの上に重ねる(左右の±ボタンは見えたまま、真ん中に画像)。タップはそのまま下に通す */
-    .timer-display { position: relative; overflow: visible !important; }
-    .timer-display:has(.cheat-overlay.show) { z-index: 60 !important; }
-    .cheat-overlay { position: absolute; left: 50%; top: 3px; height: 232px; max-height: 66vw; transform: translateX(-50%); aspect-ratio: 420 / 455; z-index: 6; pointer-events: none; display: none;
-      border-radius: 10px; overflow: hidden; border: 2px solid #22d3ee; background: #050a14; }
+    .cheat-overlay {
+      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1000;
+      display: none; padding: 0; border: 0; cursor: pointer; background: #050a14;
+      -webkit-app-region: no-drag; touch-action: manipulation;
+    }
     .cheat-overlay.show { display: block; }
     .cheat-overlay img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .cheat-count { position: absolute; top: 4px; right: 6px; font: 800 18px/1 Consolas, "Roboto Mono", monospace; color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; background: rgba(0, 0, 0, 0.55); border-radius: 8px; padding: 2px 6px; }
@@ -1541,6 +1541,7 @@
   </style>
 </head>
 <body>
+  <button type="button" class="cheat-overlay" id="cheatOverlay" aria-label="カンペを閉じる" onclick="dismissCheat()"><img id="cheatImg" alt=""><span class="cheat-count" id="cheatCount"></span></button>
   <!-- 背景に浮かぶFF14メテオロゴウォーターマーク -->
   <div class="bg-meteor-watermark" aria-hidden="true"></div>
 
@@ -1605,7 +1606,6 @@
     <div class="next-countdown" id="nextCountdownText">次のコールまで: --</div>
     <div class="next-call" id="nextCallText">待機中 (スタートで開始)</div>
     </div>
-    <div class="cheat-overlay" id="cheatOverlay" aria-hidden="true"><img id="cheatImg" alt="カンペ"><span class="cheat-count" id="cheatCount"></span></div>
     <div class="offset-side offset-plus">
       <button class="btn-offset" onclick="adjustOffset(1.0)" title="1秒進める">+1秒</button>
       <button class="btn-offset" onclick="adjustOffset(0.2)" title="0.2秒進める">+0.2秒</button>
@@ -5339,6 +5339,7 @@
     }
 
     function resetTimer() {
+      dismissedCheat = null;
       isRunning = false;
       isPaused = false;
       clearInterval(timerInterval);
@@ -5474,10 +5475,17 @@
       try { const im = new Image(); im.src = CHEAT_IMAGES[no - 1]; cheatPreloaded[no] = im; } catch (e) {}
     }
     let cheatShownNo = 0;
+    let activeCheat = null;
+    let dismissedCheat = null;
+    function dismissCheat() {
+      dismissedCheat = activeCheat;
+      hideCheat();
+    }
     function hideCheat() {
       const ov = document.getElementById("cheatOverlay");
       if (ov) ov.classList.remove("show");
       cheatShownNo = 0;
+      activeCheat = null;
     }
     function showCheat(no, secLeft) {
       const ov = document.getElementById("cheatOverlay"), img = document.getElementById("cheatImg"), cnt = document.getElementById("cheatCount");
@@ -5488,7 +5496,7 @@
     }
     // 毎回のタイマー更新で呼ぶ。着弾(item.time)の9秒前から、着弾までの間だけ表示
     function updateCheatOverlay(elapsed) {
-      let hit = 0, left = 0;
+      let hit = 0, left = 0, item = null;
       for (let i = 0; i < timeline.length; i++) {
         const it = timeline[i];
         if (!it || !it.enabled) continue;
@@ -5496,9 +5504,18 @@
         if (!it.fx.cheat) continue;
         const no = cheatNoFor(timeline, i);
         if (!no) continue;
-        if (elapsed >= it.time - CHEAT_SECONDS && elapsed < it.time) { hit = no; left = it.time - elapsed; break; }
+        if (elapsed >= it.time - CHEAT_SECONDS && elapsed < it.time) {
+          hit = no;
+          left = it.time - elapsed;
+          item = it;
+          break;
+        }
       }
-      if (hit) showCheat(hit, left); else if (cheatShownNo) hideCheat();
+      if (item !== dismissedCheat) dismissedCheat = null;
+      if (hit && item !== dismissedCheat) {
+        showCheat(hit, left);
+        activeCheat = item;
+      } else if (cheatShownNo) hideCheat();
     }
     function warmCheatImages() {
       try { (timeline || []).forEach((it, i) => { if (it && it.fx && it.fx.cheat) preloadCheat(cheatNoFor(timeline, i)); }); } catch (e) {}

@@ -1567,7 +1567,7 @@
     <span class="cheat-count" id="cheatCount"></span>
     <button type="button" class="cheat-pos-badge" id="cheatPosBadge" onclick="cycleCheatPos(event)" title="タップで位置切替（上半分 / 下半分 / 全画面）">⇅ <span id="cheatPosLabel">上半分</span></button>
     <button type="button" class="cheat-x" id="cheatClose" onclick="dismissCheat(event)" aria-label="カンペを閉じる">✕</button>
-    <span class="cheat-hint" id="cheatHint">ピンチで拡大・ドラッグで移動・タップで閉じる</span>
+    <span class="cheat-hint" id="cheatHint">ピンチで拡大（そのサイズを覚えるよ）・ダブルタップで元に戻す</span>
   </div>
   <!-- 背景に浮かぶFF14メテオロゴウォーターマーク -->
   <div class="bg-meteor-watermark" aria-hidden="true"></div>
@@ -5665,6 +5665,23 @@
       img.style.height = cheatView.nh + "px";
       img.style.transform = "translate(" + cheatView.tx + "px," + cheatView.ty + "px) scale(" + (cheatView.fit * cheatView.z) + ")";
     }
+    // ---- 自分で決めた拡大サイズを覚える（次に開いた時もそのまま）----
+    const CHEAT_ZOOM_KEY = "ff14_cheat_zoom";
+    function cheatSavedView() {
+      try {
+        const o = JSON.parse(localStorage.getItem(CHEAT_ZOOM_KEY) || "null");
+        if (o && isFinite(o.z) && o.z >= 1 && o.z <= CHEAT_MAX_ZOOM && isFinite(o.cx) && isFinite(o.cy)) return o;
+      } catch (e) {}
+      return null;
+    }
+    // 倍率と、枠の中心にある画像上の位置(0〜1の割合)を保存。画像や画面の大きさが違っても同じ見え方になる
+    function cheatSaveView() {
+      const v = cheatView;
+      if (!v.nw || !v.sw) return;
+      const s = v.fit * v.z;
+      const o = { z: Math.round(v.z * 1000) / 1000, cx: ((v.sw / 2 - v.tx) / s) / v.nw, cy: ((v.sh / 2 - v.ty) / s) / v.nh };
+      try { localStorage.setItem(CHEAT_ZOOM_KEY, JSON.stringify(o)); } catch (e) {}
+    }
     // 枠の大きさと画像の大きさから、最初の置き方(枠にぴったり収める)を決める。resetZoom=false なら、今の拡大を保つ
     function cheatLayout(resetZoom) {
       const stage = document.getElementById("cheatStage"), img = document.getElementById("cheatImg");
@@ -5675,7 +5692,13 @@
       if (!nw || !nh || !sw || !sh) return;
       cheatView.nw = nw; cheatView.nh = nh; cheatView.sw = sw; cheatView.sh = sh;
       cheatView.fit = cheatFitScale(sw, sh, nw, nh);
-      if (resetZoom) { cheatView.z = 1; cheatView.tx = 0; cheatView.ty = 0; }
+      if (resetZoom) {
+        const sv = cheatSavedView();
+        if (sv && sv.z > 1.001) {
+          const sc = cheatView.fit * sv.z;
+          cheatView.z = sv.z; cheatView.tx = sw / 2 - sv.cx * nw * sc; cheatView.ty = sh / 2 - sv.cy * nh * sc;
+        } else { cheatView.z = 1; cheatView.tx = 0; cheatView.ty = 0; }
+      }
       Object.assign(cheatView, cheatClamp(cheatView, sw, sh, nw, nh));
       cheatApply();
     }
@@ -5730,12 +5753,13 @@
       if (wasSingle && g && g.type === "pan" && !g.moved && e.type !== "pointercancel" && Date.now() - g.t < 350) {
         const now = Date.now();
         if (cheatView.z > 1.03) {                       // 拡大中：ダブルタップで元の大きさに戻す（1回だけのタップでは閉じない）
-          if (now - cheatLastTap < 320) { cheatView.z = 1; cheatView.tx = 0; cheatView.ty = 0; Object.assign(cheatView, cheatClamp(cheatView, cheatView.sw, cheatView.sh, cheatView.nw, cheatView.nh)); cheatApply(); cheatLastTap = 0; }
+          if (now - cheatLastTap < 320) { cheatView.z = 1; cheatView.tx = 0; cheatView.ty = 0; Object.assign(cheatView, cheatClamp(cheatView, cheatView.sw, cheatView.sh, cheatView.nw, cheatView.nh)); cheatApply(); cheatLastTap = 0; cheatSaveView(); }
           else cheatLastTap = now;
         } else {                                        // 等倍：タップで閉じる
           dismissCheat();
         }
       }
+      if (g && g.moved) cheatSaveView();
       if (cheatPtrs.size === 1) {                       // 2本→1本になった時は、残った指から移動をつづける（画像が飛ばないように）
         const q = [...cheatPtrs.values()][0];
         cheatGesture = { type: "pan", sx: q.x, sy: q.y, tx: cheatView.tx, ty: cheatView.ty, t: 0, moved: true };
@@ -5748,6 +5772,7 @@
       const z = cheatView.z * Math.exp(-(e.deltaY || 0) * 0.0015);
       Object.assign(cheatView, cheatZoomAt(cheatView, z, p.x, p.y, cheatView.sw, cheatView.sh, cheatView.nw, cheatView.nh));
       cheatApply();
+      cheatSaveView();
     }
     function initCheatGestures() {
       const stage = document.getElementById("cheatStage");
@@ -5781,7 +5806,7 @@
       cheatManual = !!manual;
       if (cheatShownSrc !== src) {
         cheatShownSrc = src;
-        cheatView.nw = 0; cheatView.z = 1; cheatView.tx = 0; cheatView.ty = 0;
+        cheatView.nw = 0;
         img.onload = () => cheatLayout(true);
         img.src = src;
         const hint = document.getElementById("cheatHint");
